@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ca">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validador JSON</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .footer {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 30px;
+            text-align: center;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .textarea-wrapper {
+            position: relative;
+            flex: 1;
+            min-height: 400px;
+        }
+
+        .line-numbers {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 50px;
+            background: #f5f5f5;
+            color: #999;
+            padding: 12px 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            text-align: right;
+            border-right: 2px solid #ddd;
+            user-select: none;
+            overflow: hidden;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            padding: 12px 12px 12px 60px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+            line-height: 1.5;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 120px;
+        }
+
+        button:active {
+            transform: scale(0.95); /* Efecte de "premsat" */
+        }
+
+        .btn-validate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-validate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-validate:active {
+            transform: scale(0.95); /* Efecte de "premsat" */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* Ombra per donar profunditat */
+        }
+
+        .btn-clear {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            background: #d0d0d0;
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4); 
+        }
+        
+        .btn-clear:active {
+            transform: scale(0.95); /* Efecte de "premsat" */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* Ombra per donar profunditat */
+        }
+
+        .btn-format {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-format:hover {
+            transform: translateY(-2px);
+            background: #45a049;
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-format:active {
+            transform: scale(0.95); /* Efecte de "premsat" */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* Ombra per donar profunditat */
+        }
+
+        .btn-copy {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-copy:hover {
+            background: #f57c00;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+        }
+
+        .btn-copy.active {
+            transform: scale(0.95); /* Efecte de "premsat" */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* Ombra per donar profunditat */
+        }
+
+        .btn-copy.copied {
+            background: #4caf50;
+        }
+        
+        .result {
+            flex: 1;
+            padding: 20px;
+            background: #f9f9f9;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-y: auto;
+            min-height: 400px;
+        }
+
+        .result.success {
+            background: #e8f5e9;
+            border-color: #4caf50;
+        }
+
+        .result.error {
+            background: #ffebee;
+            border-color: #f44336;
+        }
+
+        .error-message {
+            color: #d32f2f;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .error-detail {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #f44336;
+        }
+
+        .error-line {
+            color: #d32f2f;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .error-context {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            color: #666;
+        }
+
+        .success-message {
+            color: #388e3c;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .json-preview {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+
+        .highlight-error {
+            background-color: #ffcdd2;
+        }
+    </style>
+    <style>
+        .negreta-p1 {
+            font-weight: bold;
+            font-size: 1em;
+        }
+        .negreta-p2 {
+            font-weight: bold;
+            font-size: 2em;
+        }
+        .text-align-center {
+            text-align: center;
+        }
+        .text-align-left {
+            text-align: left;
+        }
+        .text-aling-right {
+            text-align: right;
+        }
+        .text-align-all {
+            width: 100%;
+        }
+        .margint-top-0px {
+            margin-top: 0;
+        }
+        .margint-top-5px {
+            margin-top: 5px;
+        }
+        .margint-top-20px {
+            margin-top: 20px;
+        }
+        .margint-bottom-5px {
+            margin-bottom: 5px;
+        }
+        .margint-bottom-20px {
+            margin-bottom: 20px;
+        }
+        .color-white {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Validador JSON</h1>
+            <p class="negreta-p2">Verifica i formata el teu JSON amb detecció d'errors precisa</p>
+        </div>
+
+        <div class="content margint-top-0px">
+            <div class="panel">
+                <h2>📝 Introdueix el JSON</h2>
+                <p>Escriu o enganxa el teu JSON aquí</p>
+                <div class="textarea-wrapper">
+                    <div class="line-numbers" id="lineNumbers">1</div>
+                    <textarea id="jsonInput" placeholder='{"nom": "Joan","edat": 25}'></textarea>
+                </div>
+                <div class="buttons">
+                    <button class="btn-validate" onclick="validateJSON()">✓ Validar</button>
+                    <button class="btn-format" onclick="formatJSON()">✨ Formatar</button>
+                    <button class="btn-copy" onclick="copyToClipboard()">📋 Copiar</button>
+                    <button class="btn-clear" onclick="clearAll()">🗑️ Netejar</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📊 Resultat</h2>
+                 <p class="margint-bottom-5px">Prem "Validar" per veure els resultats</p>
+                <div class="result" id="result">
+                    <p style="color: #999; text-align: center; margin-top: 100px;">
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="footer margint-top-20px text-align-center">
+            <p class="negreta-p1 margint-top-20px margint-bottom-20px color-white">
+                Una aplicació web per a validar i formatar per a JSON, de forma segura al vostre navegador i en el vostre ordinador o mòbil, cap informació s'envia al servidor tot és en local, podeu verificar-ho al repositori de l'aplicació: http://web.cat  
+            </p>
+        </div>
+
+    </div>
+
+
+    <script>
+        const jsonInput = document.getElementById('jsonInput');
+        const lineNumbers = document.getElementById('lineNumbers');
+        const result = document.getElementById('result');
+
+        // Actualitzar números de línia
+        function updateLineNumbers() {
+            const lines = jsonInput.value.split('\n').length;
+            let numbers = '';
+            for (let i = 1; i <= lines; i++) {
+                numbers += i + '\n';
+            }
+            lineNumbers.textContent = numbers;
+        }
+
+        // Sincronitzar scroll entre textarea i números de línia
+        jsonInput.addEventListener('scroll', function() {
+            lineNumbers.scrollTop = jsonInput.scrollTop;
+        });
+
+        jsonInput.addEventListener('input', updateLineNumbers);
+        jsonInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 2;
+                updateLineNumbers();
+            }
+        });
+
+        // Funció per trobar la línia d'error amb més precisió
+        function findErrorLine(jsonString, error) {
+            const errorMessage = error.message.toLowerCase();
+            
+            // Intentar extreure la posició de l'error del missatge
+            const positionMatch = errorMessage.match(/position (\d+)/);
+            if (positionMatch) {
+                const position = parseInt(positionMatch[1]);
+                const lines = jsonString.substring(0, position).split('\n');
+                return lines.length;
+            }
+
+            // Cercar patterns comuns d'errors
+            const lines = jsonString.split('\n');
+            
+            // Cercar comes duplicades, parèntesis no tancats, etc.
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                
+                // Coma abans de } o ]
+                if (/,\s*[}\]]/.test(line)) {
+                    return i + 1;
+                }
+                
+                // Cometes no tancades
+                const quotes = line.match(/"/g);
+                if (quotes && quotes.length % 2 !== 0) {
+                    return i + 1;
+                }
+            }
+
+            // Intentar validar línia per línia des del final
+            for (let i = lines.length; i > 0; i--) {
+                const partial = lines.slice(0, i).join('\n');
+                try {
+                    JSON.parse(partial);
+                    return i + 1; // L'error està a la següent línia
+                } catch (e) {
+                    continue;
+                }
+            }
+
+            return 1; // Si no es pot determinar, retornar línia 1
+        }
+
+        // Obtenir context de l'error
+        function getErrorContext(jsonString, lineNumber) {
+            const lines = jsonString.split('\n');
+            const startLine = Math.max(0, lineNumber - 2);
+            const endLine = Math.min(lines.length, lineNumber + 1);
+            
+            let context = '';
+            for (let i = startLine; i < endLine; i++) {
+                const marker = (i === lineNumber - 1) ? '→ ' : '  ';
+                context += `${marker}${i + 1}: ${lines[i]}\n`;
+            }
+            
+            return context;
+        }
+
+        // Validar JSON
+        function validateJSON() {
+            const jsonString = jsonInput.value.trim();
+            
+            if (!jsonString) {
+                result.className = 'result error';
+                result.innerHTML = '<div class="error-message">⚠️ No hi ha cap JSON per validar</div>';
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(jsonString);
+                result.className = 'result success';
+                result.innerHTML = `
+                    <div class="success-message">✓ JSON vàlid!</div>
+                    <div class="json-preview">${JSON.stringify(parsed, null, 2)}</div>
+                `;
+            } catch (error) {
+                const errorLine = findErrorLine(jsonString, error);
+                const errorContext = getErrorContext(jsonString, errorLine);
+                
+                result.className = 'result error';
+                result.innerHTML = `
+                    <div class="error-message">✗ Error de format JSON</div>
+                    <div class="error-detail">
+                        <div class="error-line">Línia ${errorLine}</div>
+                        <div style="margin-top: 8px; color: #666;">
+                            <strong>Descripció:</strong> ${error.message}
+                        </div>
+                        <div class="error-context">
+                            <strong>Context:</strong><br>
+                            <pre style="margin-top: 5px;">${errorContext}</pre>
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px; padding: 12px; background: white; border-radius: 6px; color: #666;">
+                        <strong>💡 Consells:</strong><br>
+                        • Revisa que totes les cometes estiguin tancades<br>
+                        • Comprova que no hi hagi comes de més abans de } o ]<br>
+                        • Assegura't que totes les claus tinguin cometes dobles<br>
+                        • Revisa si falta una coma de separacio entre elements
+                        • Recorda que no es pot posar una coma després del darrer element d'un array o objecte.
+                        • Verifica que tots els parèntesis, claus i claudàtors estiguin tancats
+                    </div>
+                `;
+            }
+        }
+
+        // Formatar JSON
+        function formatJSON() {
+            const jsonString = jsonInput.value.trim();
+            
+            if (!jsonString) {
+                result.className = 'result error';
+                result.innerHTML = '<div class="error-message">⚠️ No hi ha cap JSON per formatar</div>';
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(jsonString);
+                jsonInput.value = JSON.stringify(parsed, null, 2);
+                updateLineNumbers();
+                result.className = 'result success';
+                result.innerHTML = '<div class="success-message">✓ JSON formatat correctament!</div>';
+            } catch (error) {
+                validateJSON(); // Mostrar l'error si no es pot formatar
+            }
+        }
+
+        // Copiar al porta-retalls
+        function copyToClipboard() {
+            const jsonString = jsonInput.value.trim();
+            
+            if (!jsonString) {
+                result.className = 'result error';
+                result.innerHTML = '<div class="error-message">⚠️ No hi ha cap text per copiar</div>';
+                return;
+            }
+
+            navigator.clipboard.writeText(jsonString).then(() => {
+                const copyBtn = document.querySelector('.btn-copy');
+                const originalText = copyBtn.textContent;
+                
+                copyBtn.textContent = '✓ Copiat!';
+                copyBtn.classList.add('copied');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+                
+                result.className = 'result success';
+                result.innerHTML = '<div class="success-message">✓ Text copiat al porta-retalls!</div>';
+            }).catch(err => {
+                result.className = 'result error';
+                result.innerHTML = '<div class="error-message">✗ Error en copiar al porta-retalls</div>';
+            });
+        }
+
+        // Netejar tot
+        function clearAll() {
+            jsonInput.value = '';
+            result.className = 'result';
+            result.innerHTML = '<p style="color: #999; text-align: center; margin-top: 100px;">Introdueix JSON i prem "Validar" per veure els resultats</p>';
+            updateLineNumbers();
+        }
+
+        // Inicialitzar
+        updateLineNumbers();
+    </script>
+</body>
+</html>
